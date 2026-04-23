@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Barber Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h2 {
+      color: #333;
+    }
+
+    li {
+      list-style: none;
+      background: white;
+      margin: 10px;
+      padding: 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    button {
+      margin-left: 10px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      color: white;
+    }
+
+    .start {
+      background-color: orange;
+    }
+
+    .done {
+      background-color: green;
+    }
+
+    .clear {
+      background-color: red;
+      margin-bottom: 15px;
+      padding: 10px 15px;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>✂️ Barber Dashboard</h2>
+
+  <button class="clear" onclick="clearQueue()">Clear All</button>
+
+  <ul id="list"></ul>
+
+  <script>
+    async function loadQueue() {
+      const res = await fetch('/queue');
+      const data = await res.json();
+
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+
+      data.forEach((c, index) => {
+        const li = document.createElement('li');
+
+        if (index === 0) {
+          li.innerHTML = `
+            <b>Now Serving:</b> ${c.name}
+            <button class="done" onclick="complete(${c.id})">Done ✔</button>
+          `;
+        } else {
+          li.innerHTML = `
+            ${index + 1}. ${c.name}
+            <button class="start" onclick="start(${c.id})">Start</button>
+            <button class="done" onclick="complete(${c.id})">Done ✔</button>
+          `;
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    async function start(id) {
+      await fetch(`/update/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'in-progress' })
+      });
+
+      loadQueue();
+    }
+
+    async function complete(id) {
+      await fetch(`/update/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'done' })
+      });
+
+      loadQueue();
+    }
+
+    async function clearQueue() {
+      await fetch('/clear', { method: 'POST' });
+      loadQueue();
+    }
+
+    setInterval(loadQueue, 3000);
+    loadQueue();
+  </script>
+</body>
+</html>
